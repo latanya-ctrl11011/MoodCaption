@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoodCaption - AI Photo Captioning with Music</title>
+    <style>
+        :root {
+            --accent-red: #E60023;
+            --light-gray: #f0f0f0;
+            --dark-gray: #333333;
+            --white: #ffffff;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--light-gray);
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            margin-bottom: 30px;
+        }
+        
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--accent-red);
+        }
+        
+        .upload-btn {
+            background-color: var(--accent-red);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .upload-btn:hover {
+            background-color: #D50021;
+        }
+        
+        .masonry-grid {
+            column-count: 4;
+            column-gap: 20px;
+        }
+        
+        @media (max-width: 1100px) {
+            .masonry-grid { column-count: 3; }
+        }
+        
+        @media (max-width: 800px) {
+            .masonry-grid { column-count: 2; }
+        }
+        
+        @media (max-width: 500px) {
+            .masonry-grid { column-count: 1; }
+        }
+        
+        .pin {
+            background: white;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            break-inside: avoid;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.07);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .pin:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        
+        .pin img {
+            width: 100%;
+            display: block;
+            border-radius: 16px 16px 0 0;
+            height: auto;
+        }
+        
+        .pin-content {
+            padding: 15px;
+        }
+        
+        .pin-caption {
+            font-size: 16px;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+        
+        .pin-music {
+            display: flex;
+            align-items: center;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .music-icon {
+            color: var(--accent-red);
+            margin-right: 5px;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            z-index: 100;
+            overflow: auto;
+        }
+        
+        .modal-content {
+            background-color: var(--white);
+            margin: 5% auto;
+            padding: 30px;
+            width: 80%;
+            max-width: 600px;
+            border-radius: 16px;
+            position: relative;
+        }
+        
+        .close-btn {
+            position: absolute;
+            right: 20px;
+            top: 15px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+        
+        .close-btn:hover {
+            color: var(--accent-red);
+        }
+        
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            padding: 50px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--accent-red);
+        }
+        
+        .preview-area {
+            display: none;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .preview-area img {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+        }
+        
+        .song-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        .generate-btn {
+            background-color: var(--accent-red);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            width: 100%;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .generate-btn:hover {
+            background-color: #D50021;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">MoodCaption</div>
+            <button class="upload-btn" id="open-modal">Upload Image</button>
+        </header>
+        
+        <div class="masonry-grid">
+            <!-- Sample pins - these would be dynamically generated -->
+            <div class="pin">
+                <img src="/api/placeholder/400/320" alt="Sample Image">
+                <div class="pin-content">
+                    <p class="pin-caption">Tranquil waters reflecting the golden sunset, a moment of peace in a chaotic world.</p>
+                    <div class="pin-music">
+                        <span class="music-icon">♪</span>
+                        <span>Weightless - Marconi Union</span>
+                    </div>
+                </div>
+            </div>
+            <div class="pin">
+                <img src="/api/placeholder/400/500" alt="Sample Image">
+                <div class="pin-content">
+                    <p class="pin-caption">Urban jungle meets nature's touch, concrete dreams with leafy aspirations.</p>
+                    <div class="pin-music">
+                        <span class="music-icon">♪</span>
+                        <span>The City - The 1975</span>
+                    </div>
+                </div>
+            </div>
+            <div class="pin">
+                <img src="/api/placeholder/400/280" alt="Sample Image">
+                <div class="pin-content">
+                    <p class="pin-caption">Dancing shadows on ancient walls, whispering tales of centuries past.</p>
+                    <div class="pin-music">
+                        <span class="music-icon">♪</span>
+                        <span>Ruins - Portico Quartet</span>
+                    </div>
+                </div>
+            </div>
+            <div class="pin">
+                <img src="/api/placeholder/400/440" alt="Sample Image">
+                <div class="pin-content">
+                    <p class="pin-caption">Morning dew kisses wildflowers, nature's gentle reminder of beauty in simplicity.</p>
+                    <div class="pin-music">
+                        <span class="music-icon">♪</span>
+                        <span>Morning Light - Strange Meadow Land</span>
+                    </div>
+                </div>
+            </div>
+            <div class="pin">
+                <img src="/api/placeholder/400/360" alt="Sample Image">
+                <div class="pin-content">
+                    <p class="pin-caption">Vibrant street life, a kaleidoscope of cultures merging in harmonious chaos.</p>
+                    <div class="pin-music">
+                        <span class="music-icon">♪</span>
+                        <span>Electric Feel - MGMT</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Upload Modal -->
+    <div id="upload-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" id="close-modal">&times;</span>
+            <h2 style="margin-bottom: 20px; color: var(--accent-red);">Create New Caption</h2>
+            
+            <div class="upload-area" id="drop-area">
+                <p>Drag & drop an image or click to browse</p>
+                <input type="file" id="file-input" accept="image/*" style="display: none;">
+            </div>
+            
+            <div class="preview-area" id="preview-area">
+                <img id="preview-image" src="" alt="Preview">
+            </div>
+            
+            <input type="text" class="song-input" id="song-input" placeholder="Enter song name and artist (e.g., 'Yellow by Coldplay')">
+            
+            <button class="generate-btn" id="generate-btn">Generate Caption</button>
+        </div>
+    </div>
+    
+    <script>
+        // Modal functionality
+        const modal = document.getElementById('upload-modal');
+        const openModalBtn = document.getElementById('open-modal');
+        const closeModalBtn = document.getElementById('close-modal');
+        
+        openModalBtn.addEventListener('click', () => {
+            modal.style.display = 'block';
+        });
+        
+        closeModalBtn.addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+        
+        window.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+        
+        // File upload and preview
+        const dropArea = document.getElementById('drop-area');
+        const fileInput = document.getElementById('file-input');
+        const previewArea = document.getElementById('preview-area');
+        const previewImage = document.getElementById('preview-image');
+        
+        dropArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        dropArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropArea.style.borderColor = 'var(--accent-red)';
+        });
+        
+        dropArea.addEventListener('dragleave', () => {
+            dropArea.style.borderColor = '#ccc';
+        });
+        
+        dropArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropArea.style.borderColor = '#ccc';
+            
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files && fileInput.files[0]) {
+                handleFile(fileInput.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            if (!file.type.match('image.*')) {
+                alert('Please select an image file');
+                return;
+            }
+            
+            const reader = new FileReader();
+            
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewArea.style.display = 'block';
+            };
+            
+            reader.readAsDataURL(file);
+        }
+        
+        // Generate caption button
+        // Generate caption button
+const generateBtn = document.getElementById('generate-btn');
+const songInput = document.getElementById('song-input');
+
+generateBtn.addEventListener('click', async () => {
+    if (!previewImage.src || previewImage.src === '') {
+        alert('Please upload an image first');
+        return;
+    }
+    
+    if (!songInput.value) {
+        alert('Please enter a song');
+        return;
+    }
+    
+    // Show loading state
+    generateBtn.textContent = 'Generating...';
+    generateBtn.disabled = true;
+    
+    try {
+        // Send the image and song to the Python backend
+        const response = await fetch('/generate_caption', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                image: previewImage.src,
+                song: songInput.value
+            })
+        });
+        
+        if (!response.ok) {
+            throw new Error('Network response was not ok');
+        }
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Create a new pin with the generated caption
+            createNewPin(previewImage.src, data.caption, songInput.value);
+            
+            // Close the modal and reset
+            modal.style.display = 'none';
+            previewArea.style.display = 'none';
+            songInput.value = '';
+        } else {
+            throw new Error(data.error || 'Error generating caption');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('There was an error generating the caption: ' + error.message);
+    } finally {
+        // Reset button state
+        generateBtn.textContent = 'Generate Caption';
+        generateBtn.disabled = false;
+    }
+});
+
+// Add this function to create new pins dynamically
+function createNewPin(imageUrl, caption, song) {
+    const masonryGrid = document.querySelector('.masonry-grid');
+    
+    const pin = document.createElement('div');
+    pin.className = 'pin';
+    
+    const img = document.createElement('img');
+    img.src = imageUrl;
+    img.alt = 'User Image';
+    
+    const pinContent = document.createElement('div');
+    pinContent.className = 'pin-content';
+    
+    const pinCaption = document.createElement('p');
+    pinCaption.className = 'pin-caption';
+    pinCaption.textContent = caption;
+    
+    const pinMusic = document.createElement('div');
+    pinMusic.className = 'pin-music';
+    
+    const musicIcon = document.createElement('span');
+    musicIcon.className = 'music-icon';
+    musicIcon.textContent = '♪';
+    
+    const songText = document.createElement('span');
+    songText.textContent = song;
+    
+    pinMusic.appendChild(musicIcon);
+    pinMusic.appendChild(songText);
+    
+    pinContent.appendChild(pinCaption);
+    pinContent.appendChild(pinMusic);
+    
+    pin.appendChild(img);
+    pin.appendChild(pinContent);
+    
+    // Add the new pin at the beginning of the grid
+    masonryGrid.insertBefore(pin, masonryGrid.firstChild);
+}
+        // const generateBtn = document.getElementById('generate-btn');
+        // const songInput = document.getElementById('song-input');
+        
+        // generateBtn.addEventListener('click', () => {
+        //     if (!previewImage.src || previewImage.src === '') {
+        //         alert('Please upload an image first');
+        //         return;
+        //     }
+            
+        //     if (!songInput.value) {
+        //         alert('Please enter a song');
+        //         return;
+        //     }
+            
+            // Here you would integrate with your Python backend
+            console.log('Sending request to caption_generator.py');
+            console.log('Image: ', previewImage.src);
+            console.log('Song: ', songInput.value);
+            
+            // In a real implementation, you would send these to your Python backend
+            // using fetch or another method and then handle the response
+            
+            // For demo purposes, we'll just close the modal
+            alert('Caption generation request sent! (This is a placeholder - connect to your Python backend)');
+            modal.style.display = 'none';
+        ;
+    </script>
+</body>
+</html>
